@@ -1,12 +1,10 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const passport = require('./config/passport');
-require('dotenv').config();
 
 const app = express();
-
-connectDB();
 
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
@@ -20,6 +18,18 @@ app.use((req, res, next) => {
 
 app.use(cors({ origin: '*' }));
 app.use(express.json());
+
+// Wait for the database before handling any API request
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error(`DB error: ${error.message}`);
+    res.status(503).json({ message: 'Database unavailable, please try again' });
+  }
+});
+
 app.use(passport.initialize());
 
 app.use('/api/auth', require('./routes/auth'));
@@ -35,4 +45,4 @@ if (process.env.NODE_ENV !== 'production') {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 }
 
-module.exports = app; // ← This is the key fix for Vercel
+module.exports = app;
